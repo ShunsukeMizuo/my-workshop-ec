@@ -21,6 +21,13 @@ if (
         $pdo->exec('ALTER TABLE orders ADD COLUMN gift_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
         echo "orders テーブルに gift_fee 列を追加しました。\n";
     }
+    $hasDiscount = query(
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'discount'",
+    )->fetchColumn();
+    if (!$hasDiscount) {
+        $pdo->exec('ALTER TABLE orders ADD COLUMN discount INT UNSIGNED NOT NULL DEFAULT 0 AFTER gift_fee');
+        echo "orders テーブルに discount 列を追加しました。\n";
+    }
     // 商品登録マニュアルでは、地酒の税区分は「お酒」。初期データの誤りを直す。
     // 過去の注文は当時の請求額を残すため変えない。
     $fixedSake = query(

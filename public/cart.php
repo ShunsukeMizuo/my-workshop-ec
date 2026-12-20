@@ -9,7 +9,16 @@ if (isPost()) {
     $item = product($id);
     $action = input($_POST, 'action');
     $quantity = integer(input($_POST, 'quantity'), 0);
-    if ($action === 'remove') {
+    if ($action === 'coupon') {
+        $code = normalizeCoupon(input($_POST, 'coupon'));
+        if ($code === COUPON_CODE) {
+            $_SESSION['coupon'] = $code;
+        } else {
+            $error = 'クーポンコードが正しくありません。';
+        }
+    } elseif ($action === 'coupon_remove') {
+        unset($_SESSION['coupon']);
+    } elseif ($action === 'remove') {
         unset($_SESSION['cart'][$id]);
     } elseif (
         !$item ||
@@ -42,7 +51,7 @@ pageStart('カート');
 <?php if (!$rows): ?><p>カートは空です。</p>
 <a href="/">商品を探す</a>
 <?php else: $subtotal = 0; foreach ($rows as $row):
-    $unit = intdiv((int)$row['base_price'] * ($row['tax_class'] === '食品' ? 108 : 110), 100);
+    $unit = $row['unit'];
     $subtotal += $unit * $row['quantity']; ?>
 <article class="cartrow">
     <div class="photo thumb <?= h($row['photo']) ?>"></div>
@@ -59,14 +68,28 @@ pageStart('カート');
         <button name="action" value="remove" class="link" formnovalidate>削除</button>
     </form>
 </article>
-<?php endforeach; $shipping = shippingFee($subtotal); ?>
+<?php endforeach;
+    $coupon = $_SESSION['coupon'] ?? '';
+    $discount = couponDiscount($rows, $coupon);
+    $shipping = shippingFee($subtotal - $discount); ?>
 <section class="summary">
     <p>商品合計 <b><?= yen($subtotal) ?></b></p>
+    <?php if ($coupon !== ''): ?>
+    <p>クーポン値引き（<?= h($coupon) ?>） <b>−<?= yen($discount) ?></b></p>
+    <?php endif; ?>
     <p>送料 <b><?= yen($shipping) ?></b></p>
     <?php if ($shipping > 0): // 5000 は src/pricing.php の shippingFee() の送料無料ラインと揃えること ?>
-    <p>あと <b><?= yen(max(0, 5000 - $subtotal)) ?></b> で送料無料</p>
+    <p>あと <b><?= yen(max(0, 5000 - ($subtotal - $discount))) ?></b> で送料無料</p>
     <?php endif; ?>
-    <p>お支払い合計 <strong><?= yen($subtotal + $shipping) ?></strong></p>
+    <p>お支払い合計 <strong><?= yen($subtotal - $discount + $shipping) ?></strong></p>
+    <form class="inline" method="post"><?= csrfField() ?>
+        <?php if ($coupon === ''): ?>
+        <label>クーポンコード <input name="coupon" maxlength="20" autocomplete="off"></label>
+        <button name="action" value="coupon" class="secondary">適用</button>
+        <?php else: ?>
+        <button name="action" value="coupon_remove" class="link">クーポンを外す</button>
+        <?php endif; ?>
+    </form>
     <a class="button" href="/checkout.php">注文手続きへ</a>
 </section>
 <?php endif; pageEnd(); ?>
