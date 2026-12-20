@@ -9,7 +9,8 @@ function orderConfirmation(int $viewerId, array $order): ?array
 
     return [
         'order' => $order,
-        'total' => $order['subtotal'] + $order['shipping'],
+        // 見本の履歴注文には gift_fee が無いので包装なしとして扱う。
+        'total' => $order['subtotal'] + $order['shipping'] + (int) ($order['gift_fee'] ?? 0),
         'delivery_note' => $order['note'],
     ];
 }

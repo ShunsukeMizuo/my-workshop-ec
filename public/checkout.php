@@ -26,6 +26,9 @@ foreach ($rows as $row) {
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
 $note = input($_POST, 'note');
+$giftWrap = input($_POST, 'gift_wrap') === '1';
+$shipping = shippingFee($subtotal);
+$giftFee = giftWrapFee($giftWrap);
 $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 $error = '';
 if ($post) {
@@ -46,6 +49,7 @@ if ($post) {
                 $address,
                 $date,
                 $note,
+                $giftWrap,
             );
             unset($_SESSION['cart'], $_SESSION['checkout']);
             redirect('/order.php?id=' . $id);
@@ -73,6 +77,9 @@ pageStart('注文手続き');
         </label>
         <label>配送メモ（任意）<textarea name="note" maxlength="500"><?= h($note) ?></textarea>
         </label>
+        <label class="check"><input type="checkbox" name="gift_wrap" value="1" <?= $giftWrap ? 'checked' : '' ?>>
+            お歳暮用のし付きギフト包装にする（1注文につき<?= yen(giftWrapFee(true)) ?>）
+        </label>
         <p>決済方法は研修用ダミー決済です。</p>
         <button>注文を確定する</button>
     </form>
@@ -80,8 +87,14 @@ pageStart('注文手続き');
         <h2>注文内容</h2><?php foreach ($rows as $row): ?><p><?= h($row['name']) ?> × <?= $row['quantity'] ?>
             <b><?= yen($row['unit'] * $row['quantity']) ?></b></p>
         <?php endforeach; ?>
-        <p>送料 <b><?= yen(shippingFee($subtotal)) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($subtotal + shippingFee($subtotal)) ?></strong></p>
+        <p>送料 <b><?= yen($shipping) ?></b></p>
+        <?php if ($giftWrap): ?>
+        <p>ギフト包装（のし付き） <b><?= yen($giftFee) ?></b></p>
+        <?php endif; ?>
+        <p>お支払い合計 <strong><?= yen($subtotal + $shipping + $giftFee) ?></strong></p>
+        <?php if (!$giftWrap): ?>
+        <p>ギフト包装を選ぶと <?= yen($subtotal + $shipping + giftWrapFee(true)) ?></p>
+        <?php endif; ?>
     </section>
 </div>
 <?php pageEnd(); ?>
