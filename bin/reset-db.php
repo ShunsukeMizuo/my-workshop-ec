@@ -28,6 +28,16 @@ if (
         $pdo->exec('ALTER TABLE orders ADD COLUMN discount INT UNSIGNED NOT NULL DEFAULT 0 AFTER gift_fee');
         echo "orders テーブルに discount 列を追加しました。\n";
     }
+    // 以前の初期データでは見本注文のメモが空欄だった。表示時に置き換えず、データの側で補う。
+    foreach (workshopOrderArchive()['orders'] as $sample) {
+        if ($sample['note'] !== '') {
+            query("UPDATE orders SET note = ? WHERE id = ? AND member_id = ? AND note = ''", [
+                $sample['note'],
+                $sample['id'],
+                $sample['member_id'],
+            ]);
+        }
+    }
     // 商品登録マニュアルでは、地酒の税区分は「お酒」。初期データの誤りを直す。
     // 過去の注文は当時の請求額を残すため変えない。
     $fixedSake = query(
