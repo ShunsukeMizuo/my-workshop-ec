@@ -21,6 +21,14 @@ if (
         $pdo->exec('ALTER TABLE orders ADD COLUMN gift_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
         echo "orders テーブルに gift_fee 列を追加しました。\n";
     }
+    // 商品登録マニュアルでは、地酒の税区分は「お酒」。初期データの誤りを直す。
+    // 過去の注文は当時の請求額を残すため変えない。
+    $fixedSake = query(
+        "UPDATE products SET tax_class = 'お酒', revision = revision + 1 WHERE name = '香川の地酒（720ml）' AND category = '地酒' AND tax_class = '食品'",
+    )->rowCount();
+    if ($fixedSake) {
+        echo "「香川の地酒（720ml）」の税区分を「お酒」に直しました。\n";
+    }
     exit("初期データを確認しました。\n");
 }
 $passfile = storageDir() . '/staff-password';
