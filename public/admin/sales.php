@@ -2,14 +2,15 @@
 declare(strict_types=1);
 require __DIR__ . '/../../src/web.php';
 requireMember(true);
-// 金額は注文時に税込で保存されている（subtotal・shipping・gift_fee）。
+// 金額は注文時に税込で保存されている（subtotal・shipping・gift_fee・discount）。
 // お客様の住所や決済情報は扱わないため、集計に必要な列だけを読む。
 $rows = query(
     "SELECT DATE_FORMAT(ordered_at, '%Y-%m') AS month,
             COUNT(*) AS orders,
             SUM(subtotal) AS subtotal,
             SUM(shipping) AS shipping,
-            SUM(gift_fee) AS gift_fee
+            SUM(gift_fee) AS gift_fee,
+            SUM(discount) AS discount
      FROM orders
      GROUP BY month
      ORDER BY month DESC",
@@ -32,6 +33,7 @@ pageStart('月別売上');
                 <th>商品合計</th>
                 <th>送料合計</th>
                 <th>包装料合計</th>
+                <th>クーポン値引き合計</th>
                 <th>お支払い合計</th>
             </tr>
         </thead>
@@ -40,6 +42,7 @@ pageStart('月別売上');
                 $subtotal = (int) $row['subtotal'];
                 $shipping = (int) $row['shipping'];
                 $giftFee = (int) $row['gift_fee'];
+                $discount = (int) $row['discount'];
                 [$year, $month] = explode('-', (string) $row['month']);
             ?>
             <tr>
@@ -48,7 +51,8 @@ pageStart('月別売上');
                 <td><?= yen($subtotal) ?></td>
                 <td><?= yen($shipping) ?></td>
                 <td><?= yen($giftFee) ?></td>
-                <td><?= yen($subtotal + $shipping + $giftFee) ?></td>
+                <td>−<?= yen($discount) ?></td>
+                <td><?= yen($subtotal + $shipping + $giftFee - $discount) ?></td>
             </tr>
             <?php endforeach; ?>
         </tbody>

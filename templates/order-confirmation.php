@@ -15,6 +15,9 @@
     <?php if ((int) ($order['gift_fee'] ?? 0) > 0): ?>
     <p>ギフト包装（のし付き） <b><?= yen((int) $order['gift_fee']) ?></b></p>
     <?php endif; ?>
+    <?php if ((int) ($order['discount'] ?? 0) > 0): ?>
+    <p>クーポン値引き <b>−<?= yen((int) $order['discount']) ?></b></p>
+    <?php endif; ?>
     <p>お支払い合計 <strong><?= yen($confirmation['total']) ?></strong></p>
 </section>
 <?php if (isset($order['payment_reference'])): ?>

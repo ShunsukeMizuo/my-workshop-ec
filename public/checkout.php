@@ -27,7 +27,6 @@ $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
 $note = input($_POST, 'note');
 $giftWrap = input($_POST, 'gift_wrap') === '1';
-$shipping = shippingFee($subtotal);
 $giftFee = giftWrapFee($giftWrap);
 $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 $error = '';
@@ -50,15 +49,20 @@ if ($post) {
                 $date,
                 $note,
                 $giftWrap,
+                // 注文手続き画面を表示したときのクーポンを使い、画面の金額と請求額をそろえる。
+                $_SESSION['checkout']['coupon'] ?? '',
             );
-            unset($_SESSION['cart'], $_SESSION['checkout']);
+            unset($_SESSION['cart'], $_SESSION['checkout'], $_SESSION['coupon']);
             redirect('/order.php?id=' . $id);
         } catch (DomainException $e) {
             $error = $e->getMessage();
         }
     }
 }
-$_SESSION['checkout'] = ['key' => bin2hex(random_bytes(16)), 'quote' => cartSignature($rows)];
+$coupon = $_SESSION['coupon'] ?? '';
+$discount = couponDiscount($rows, $coupon);
+$shipping = shippingFee($subtotal - $discount);
+$_SESSION['checkout'] = ['key' => bin2hex(random_bytes(16)), 'quote' => cartSignature($rows), 'coupon' => $coupon];
 pageStart('注文手続き');
 ?>
 <a class="back" href="/cart.php">← カート</a>
@@ -87,13 +91,16 @@ pageStart('注文手続き');
         <h2>注文内容</h2><?php foreach ($rows as $row): ?><p><?= h($row['name']) ?> × <?= $row['quantity'] ?>
             <b><?= yen($row['unit'] * $row['quantity']) ?></b></p>
         <?php endforeach; ?>
+        <?php if ($discount > 0): ?>
+        <p>クーポン値引き（<?= h($coupon) ?>） <b>−<?= yen($discount) ?></b></p>
+        <?php endif; ?>
         <p>送料 <b><?= yen($shipping) ?></b></p>
         <?php if ($giftWrap): ?>
         <p>ギフト包装（のし付き） <b><?= yen($giftFee) ?></b></p>
         <?php endif; ?>
-        <p>お支払い合計 <strong><?= yen($subtotal + $shipping + $giftFee) ?></strong></p>
+        <p>お支払い合計 <strong><?= yen($subtotal - $discount + $shipping + $giftFee) ?></strong></p>
         <?php if (!$giftWrap): ?>
-        <p>ギフト包装を選ぶと <?= yen($subtotal + $shipping + giftWrapFee(true)) ?></p>
+        <p>ギフト包装を選ぶと <?= yen($subtotal - $discount + $shipping + giftWrapFee(true)) ?></p>
         <?php endif; ?>
     </section>
 </div>
